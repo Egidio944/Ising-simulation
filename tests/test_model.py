@@ -1,7 +1,7 @@
 import numpy as np
 from hypothesis import given
 import hypothesis.strategies as st
-from ising_sim.model import energy, magnetization, delta_energy
+from ising_sim.model import energy, magnetization, delta_energy, accept_move, metropolis_step
 
 
 def test_energy_all_up_3x3():
@@ -89,3 +89,94 @@ def test_delta_energy_is_multiple_of_4(n):
     spins = rng.choice([-1, 1], size=(n, n))
     dE = delta_energy(spins, 0, 0)
     assert dE in (-8, -4, 0, 4, 8)
+
+
+
+def test_accept_move_negative_delta_always_accepted():
+    """GIVEN dE <= 0
+    WHEN I apply the Metropolis acceptance rule
+    THEN the move is always accepted, whatever u
+    """
+    for u in [0.0, 0.5, 0.999]:
+        assert accept_move(-4, temperature=1.0, u=u) is True
+        assert accept_move(0, temperature=1.0, u=u) is True
+
+
+def test_accept_move_positive_delta_below_threshold():
+    """GIVEN dE = 1, T = 1, u = 0.3 (< exp(-1) ~ 0.368)
+    WHEN I apply the rule
+    THEN the move is accepted
+    """
+    assert accept_move(1, temperature=1.0, u=0.3) is True
+
+
+def test_accept_move_positive_delta_above_threshold():
+    """GIVEN dE = 1, T = 1, u = 0.5 (> exp(-1) ~ 0.368)
+    WHEN I apply the rule
+    THEN the move is rejected
+    """
+    assert accept_move(1, temperature=1.0, u=0.5) is False
+
+
+def test_accept_move_high_temperature_accepts_more():
+    """GIVEN dE = 1 and u = 0.5
+    WHEN T is low (1) vs high (10)
+    THEN rejected at low T, accepted at high T
+    """
+    assert accept_move(1, temperature=1.0, u=0.5) is False
+    assert accept_move(1, temperature=10.0, u=0.5) is True
+
+
+def test_accept_move_zero_u_accepts_positive():
+    """GIVEN u = 0 and any positive dE
+    WHEN I apply the rule
+    THEN u < exp(-dE/T) is always true, so the move is accepted
+    """
+    assert accept_move(8, temperature=1.0, u=0.0) is True
+
+
+def test_metropolis_step_preserves_shape():
+    """GIVEN a 4x4 lattice
+    WHEN I perform one Metropolis sweep
+    THEN the result is a 4x4 array of +-1 spins
+    """
+    spins = np.ones((4, 4), dtype=int)
+    rng = np.random.default_rng(42)
+    result = metropolis_step(spins, temperature=2.0, rng=rng)
+    assert result.shape == (4, 4)
+    assert set(np.unique(result)).issubset({-1, 1})
+
+
+def test_metropolis_step_does_not_mutate_input():
+    """GIVEN a lattice
+    WHEN I perform one Metropolis sweep
+    THEN the input array is unchanged (the function returns a copy)
+    """
+    spins = np.ones((4, 4), dtype=int)
+    original = spins.copy()
+    rng = np.random.default_rng(42)
+    _ = metropolis_step(spins, temperature=2.0, rng=rng)
+    assert np.array_equal(spins, original)
+
+
+def test_metropolis_step_seed_reproducibility():
+    """GIVEN two identical lattices and the same seed
+    WHEN I perform one sweep on each
+    THEN the results are identical
+    """
+    spins = np.ones((4, 4), dtype=int)
+    r1 = metropolis_step(spins, temperature=2.0, rng=np.random.default_rng(42))
+    r2 = metropolis_step(spins, temperature=2.0, rng=np.random.default_rng(42))
+    assert np.array_equal(r1, r2)
+
+
+def test_metropolis_step_low_temperature_ground_state_stable():
+    """GIVEN an all-up lattice at very low T = 0.01
+    WHEN I perform 50 Metropolis sweeps
+    THEN the lattice is still all +1 (ground state is stable)
+    """
+    spins = np.ones((4, 4), dtype=int)
+    rng = np.random.default_rng(42)
+    for _ in range(50):
+        spins = metropolis_step(spins, temperature=0.01, rng=rng)
+    assert np.array_equal(spins, np.ones((4, 4), dtype=int))
