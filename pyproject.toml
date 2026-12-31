@@ -12,5 +12,8 @@ dependencies = ["numpy", "scipy", "pyyaml", "matplotlib"]
 [project.scripts]
 ising = "ising_sim.cli:main"
 
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "hypothesis"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
