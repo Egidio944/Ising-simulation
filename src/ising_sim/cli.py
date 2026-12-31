@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from ising_sim.simulation import load_config, run_temperature_scan, save_results
+from ising_sim.plot import load_scan_csv, plot_scan
 
 
 def cmd_simulate(args) -> int:
@@ -22,6 +23,19 @@ def cmd_simulate(args) -> int:
     return 0
 
 
+def cmd_plot(args) -> int:
+    """Load a scan CSV and save a PNG plot. Returns exit code."""
+    input_path = Path(args.input)
+    if not input_path.exists():
+        print(f"Error: input file not found: {input_path}", file=sys.stderr)
+        return 1
+    data = load_scan_csv(input_path)
+    plot_scan(data, args.output)
+    if args.verbose:
+        print(f"Wrote {args.output}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ising",
@@ -34,6 +48,12 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--output", default="results/scan.csv", help="output CSV path")
     sim.add_argument("-v", "--verbose", action="store_true", help="print progress")
     sim.set_defaults(func=cmd_simulate)
+
+    plt_cmd = subparsers.add_parser("plot", help="plot a scan CSV")
+    plt_cmd.add_argument("--input", required=True, help="input scan CSV")
+    plt_cmd.add_argument("--output", default="plots/scan.png", help="output PNG")
+    plt_cmd.add_argument("-v", "--verbose", action="store_true", help="print progress")
+    plt_cmd.set_defaults(func=cmd_plot)
 
     return parser
 
