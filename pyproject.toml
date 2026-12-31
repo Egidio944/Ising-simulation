@@ -9,5 +9,8 @@ description = "Metropolis Monte Carlo simulation of the 2D Ising model"
 requires-python = ">=3.10"
 dependencies = ["numpy", "scipy", "pyyaml", "matplotlib"]
 
+[project.scripts]
+ising = "ising_sim.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
