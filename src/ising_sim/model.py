@@ -34,3 +34,31 @@ def delta_energy(spins: np.ndarray, i: int, j: int) -> int:
         + int(spins[i, (j + 1) % m])
     )
     return 2 * s * neighbours
+
+def accept_move(delta_E: int, temperature: float, u: float) -> bool:
+    """Metropolis acceptance rule.
+
+    Accept if delta_E <= 0, or with probability exp(-delta_E / T) otherwise.
+    `u` is a uniform random number in [0, 1) provided by the caller; isolating
+    randomness here makes the decision deterministic and testable.
+    """
+    if delta_E <= 0:
+        return True
+    return bool(u < np.exp(-delta_E / temperature))
+
+
+def metropolis_step(spins: np.ndarray, temperature: float, rng: np.random.Generator) -> np.ndarray:
+    """Perform one Metropolis sweep: n*m attempted single-spin flips.
+
+    Returns a new array; the input is not modified.
+    """
+    n, m = spins.shape
+    new_spins = spins.copy()
+    for _ in range(n * m):
+        i = int(rng.integers(0, n))
+        j = int(rng.integers(0, m))
+        dE = delta_energy(new_spins, i, j)
+        u = float(rng.random())
+        if accept_move(dE, temperature, u):
+            new_spins[i, j] *= -1
+    return new_spins
