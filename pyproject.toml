@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ising-sim"
+version = "0.1.0"
+description = "Metropolis Monte Carlo simulation of the 2D Ising model"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pyyaml", "matplotlib"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
