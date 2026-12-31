@@ -23,6 +23,8 @@ def load_scan_csv(path) -> dict:
 
 def plot_scan(data: dict, output_path) -> None:
     """Plot energy and |magnetization| vs temperature and save to output_path."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
     ax1.plot(data["temperature"], data["energy"], "o-")
     ax1.set_xlabel("Temperature T")
